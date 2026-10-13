@@ -24,10 +24,10 @@ class OneplayComposeActivity : AppCompatActivity(), OneplayGameSessionListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        OneplayGameFactory.INSTANCE.initialize(applicationContext)
-        sdkContext = OneplayGameFactory.INSTANCE.sdkContext
+        OneplayGameFactory.initialize(applicationContext)
+        sdkContext = OneplayGameFactory.getSdkContext()
         if (sdkContext != null) {
-            session = OneplayGameFactory.INSTANCE.createOnePlaySession(applicationContext, this)
+            session = OneplayGameFactory.createOnePlaySession(applicationContext, this)
 
         }
         enableEdgeToEdge()
@@ -67,16 +67,17 @@ class OneplayComposeActivity : AppCompatActivity(), OneplayGameSessionListener {
         selectedStore: String
     ) {
         val jsonObj = JSONObject().apply {
-            put("resolution", "1280x720")
+            put("resolution", "1920x720")
             put("is_vsync_enabled", true)
-            put("fps", "30 ")
-            put("bitrate", 5000)
+            put("fps", "60")
+            put("bitrate", 10000)
             put("show_stats", true)
             put("fullscreen", true)
             put("onscreen_controls", false)
             put("audio_type", "stereo")
             put("stream_codec", "neverh265")
             put("video_decoder_selection", "auto")
+            put("device", "android_mobile")
             put("store",
                 if (gameId == "accessonespacecloudworkstationplatformbyoneplayforusersofoneplay") "oneplay" else selectedStore.lowercase(
                     Locale.getDefault()
@@ -96,17 +97,25 @@ class OneplayComposeActivity : AppCompatActivity(), OneplayGameSessionListener {
                 applicationContext.packageName
             ).apply {
                 if (userId.isNotEmpty()) {
+                    Log.d("check oneplay auth","")
                     // Oneplay Authentication
                     onePlayUserId = userId
                     onePlayAuthToken = sessionToken
                 } else {
+                    Log.d("check own auth","")
                     // Own Authentication
                     partnerUserAuthToken = sessionToken
                     oPlayId = oplayId
                 }
                 //mouseSensitivity = "NONE"
                 forceStart = true
-
+                isKbmModeEnabled = true
+                shooterControlsEnabled = true
+                sessionTimerToast = true
+                enableSystemKeyboard = true
+                isSettingIconStaticVisible = true
+                isGestureBasedOverlayEnabled = false
+                enableOnscreenKeyboard = false
             }
 
             if (gameId == "list") {
@@ -121,33 +130,42 @@ class OneplayComposeActivity : AppCompatActivity(), OneplayGameSessionListener {
             }
             Toast.makeText(applicationContext, "Game session started successfully.", Toast.LENGTH_LONG).show()
         } else {
-            Toast.makeText(applicationContext, "DK context is null.", Toast.LENGTH_LONG).show()
+            Toast.makeText(applicationContext, "SDK context is null.", Toast.LENGTH_LONG).show()
         }
 
 
     }
 
     override fun sendEvent(onePlayResponseData: OnePlayResponseData) {
+        Log.d("OnePlayEvent", "Code: ${onePlayResponseData.code}, Message: ${onePlayResponseData.message}")
         when {
-            onePlayResponseData.code == 404 -> handleError(onePlayResponseData.message) //Connection error
+            onePlayResponseData.code in 400..599 -> {
+                handleError(onePlayResponseData.message ?: "Connection / Network Error")
+            }
             onePlayResponseData.code == 1000 && onePlayResponseData.isProgressed == true ->
                 handleProgress(onePlayResponseData.percentage)
             onePlayResponseData.code == 1001 -> handleGameConnected()
             onePlayResponseData.code == 1002 -> handleGameDisconnected()
             onePlayResponseData.code == 1003 -> handleGameTerminated()
-            onePlayResponseData.code == 801 -> handleQueue(onePlayResponseData.percentage, onePlayResponseData.message) // percentage value is the queue count
+            onePlayResponseData.code == 801 -> handleQueue(onePlayResponseData.percentage, onePlayResponseData.message)
+            else -> {
+                if (onePlayResponseData.code != 1000 && onePlayResponseData.code != 1001) {
+                    handleError(onePlayResponseData.message ?: "Network error occurred")
+                }
+            }
         }
     }
 
     private fun handleGameTerminated() {
         runOnUiThread {
             Toast.makeText(this, "Game Terminated", Toast.LENGTH_SHORT).show()
+            session?.terminateOnePlaySession()
         }
     }
 
     private fun handleProgress(percentage: Int) {
         runOnUiThread {
-            Toast.makeText(this, "Loading.. $percentage", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Loading.. $percentage%", Toast.LENGTH_SHORT).show()
         }
     }
 

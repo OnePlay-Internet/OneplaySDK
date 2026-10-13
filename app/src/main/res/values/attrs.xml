@@ -3,4 +3,5 @@
     <attr name="windowSplashScreenBackground" format="reference" />
     <attr name="windowSplashScreenAnimatedIcon" format="reference" />
     <attr name="windowSplashScreenAnimationDuration" format="integer" />
+    <attr format="boolean" name="isPreferenceVisible"/>
 </resources>

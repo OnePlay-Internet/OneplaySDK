@@ -24,7 +24,7 @@ class GameList : AppCompatActivity(), OneplayGameSessionListener {
     private var session: GameLaunchSession? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        OneplayGameFactory.INSTANCE.initialize(applicationContext)
+        OneplayGameFactory.initialize(applicationContext)
         enableEdgeToEdge()
         setContent {
             MaterialTheme {
@@ -73,10 +73,10 @@ class GameList : AppCompatActivity(), OneplayGameSessionListener {
             )
         }
 
-        val sdkContext = OneplayGameFactory.INSTANCE.sdkContext
+        val sdkContext = OneplayGameFactory.getSdkContext()
 
         if (sdkContext != null) {
-            session = OneplayGameFactory.INSTANCE.createOnePlaySession(applicationContext, this)
+            session = OneplayGameFactory.createOnePlaySession(applicationContext, this)
 
             val inputData = InputData(
                 partner,
@@ -95,6 +95,8 @@ class GameList : AppCompatActivity(), OneplayGameSessionListener {
                     //oPlayId = oplayId
                 }
                 forceStart = true
+                isKbmModeEnabled = true
+                shooterControlsEnabled = true
 
             }
 
@@ -115,25 +117,31 @@ class GameList : AppCompatActivity(), OneplayGameSessionListener {
 
     override fun sendEvent(onePlayResponseData: OnePlayResponseData) {
         when {
-            onePlayResponseData.code == 404 -> handleError(onePlayResponseData.message) //Connection error
+            onePlayResponseData.code in 400..599 -> handleError(onePlayResponseData.message)
             onePlayResponseData.code == 1000 && onePlayResponseData.isProgressed == true ->
                 handleProgress(onePlayResponseData.percentage)
             onePlayResponseData.code == 1001 -> handleGameConnected()
             onePlayResponseData.code == 1002 -> handleGameDisconnected()
             onePlayResponseData.code == 1003 -> handleGameTerminated()
-            onePlayResponseData.code == 801 -> handleQueue(onePlayResponseData.percentage, onePlayResponseData.message) // percentage value is the queue count
+            onePlayResponseData.code == 801 -> handleQueue(onePlayResponseData.percentage, onePlayResponseData.message)
+            else -> {
+                if (onePlayResponseData.code != 1000 && onePlayResponseData.code != 1001) {
+                    handleError(onePlayResponseData.message ?: "Connection error")
+                }
+            }
         }
     }
 
     private fun handleGameTerminated() {
         runOnUiThread {
             Toast.makeText(this, "Game Terminated", Toast.LENGTH_SHORT).show()
+            session?.terminateOnePlaySession()
         }
     }
 
     private fun handleProgress(percentage: Int) {
         runOnUiThread {
-            Toast.makeText(this, "Loading.. $percentage", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Loading.. $percentage%", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -145,7 +153,8 @@ class GameList : AppCompatActivity(), OneplayGameSessionListener {
 
     private fun handleGameDisconnected() {
         runOnUiThread {
-            Toast.makeText(this, "Game Disconnected", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Game Disconnected due to low network.", Toast.LENGTH_LONG).show()
+            session?.terminateOnePlaySession()
         }
     }
 
@@ -155,9 +164,10 @@ class GameList : AppCompatActivity(), OneplayGameSessionListener {
         }
     }
 
-    private fun handleError(error: String) {
+    private fun handleError(error: String?) {
         runOnUiThread {
-            Toast.makeText(this, "Game Error: $error", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Game Error: ${error ?: "Network timeout"}", Toast.LENGTH_LONG).show()
+            session?.terminateOnePlaySession()
         }
     }
 }

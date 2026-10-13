@@ -5,14 +5,19 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
+def localProperties = new Properties()
+def localPropertiesFile = new File(rootDir, "local.properties")
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withInputStream { localProperties.load(it) }
+}
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         maven {
             url = uri("https://maven.pkg.github.com/OnePlay-Internet/OneplaySDK")
             credentials {
-                username = "GITHUB_USERNAME"
-                password = "GITHUB_TOKEN"  // PAT with `read:packages` scope
+                username = localProperties.getProperty("gpr.user") ?: System.getenv("GPR_USER") ?: "GITHUB_USERNAME"
+                password = localProperties.getProperty("gpr.token") ?: System.getenv("GPR_TOKEN") ?: "GITHUB_TOKEN"  // PAT with `read:packages` scope
             }
         }
         google()

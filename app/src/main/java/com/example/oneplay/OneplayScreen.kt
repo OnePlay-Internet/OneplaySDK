@@ -32,12 +32,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.truncate
 
 @Composable
 fun OneplayScreen(
@@ -55,22 +61,27 @@ fun OneplayScreen(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
     var isStoreSelectorVisible by remember { mutableStateOf(false) }
-    var userId by remember { mutableStateOf(TextFieldValue("944f8416-175a-4863-b8ca-97f116f90366")) }
-    var token by remember { mutableStateOf(TextFieldValue("OTQ0Zjg0MTYtMTc1YS00ODYzLWI4Y2EtOTdmMTE2ZjkwMzY2OjEzMDc4YzRhLWY1Y2MtNDk0ZC1hYWU3LTIxN2QwOWE4NDExMg==")) }
-    var partnerId by remember { mutableStateOf(TextFieldValue("2a6c7483-0ca9-4860-a04d-646ecc32e099")) }
-    var gameId by remember { mutableStateOf(TextFieldValue("accessonespacecloudworkstationplatformbyoneplayforusersofoneplay")) }
-    var oplayId by remember { mutableStateOf(TextFieldValue("")) }
+    var userId by remember { mutableStateOf(TextFieldValue("5e334db4-45ce-4bfa-93f0-3e7071fb0d2f")) }
+    var token by remember { mutableStateOf(TextFieldValue("NWUzMzRkYjQtNDVjZS00YmZhLTkzZjAtM2U3MDcxZmIwZDJmOjA3ODFjYjRhLTllOGEtNGM1ZC1iYmY3LTU3ZTA3MjQxYTFlNw==")) }
+    var partnerId by remember { mutableStateOf(TextFieldValue(" ")) }
+    var gameId by remember { mutableStateOf(TextFieldValue("7690ebae422f4d3f1ef15dace7733240f389e8d863d4328a7f262edff67c3296")) }
+    var oplayId by remember { mutableStateOf(TextFieldValue("7690ebae422f4d3f1ef15dace7733240f389e8d863d4328a7f262edff67c3296")) }
+//    var userId by remember { mutableStateOf(TextFieldValue("b76df671-7fe7-4b8c-8c69-5551ac90ffc7")) }
+//    var token by remember { mutableStateOf(TextFieldValue("Yjc2ZGY2NzEtN2ZlNy00YjhjLThjNjktNTU1MWFjOTBmZmM3OjUwNzY4NTVlLWE5MGMtNDk2Ni05MTUwLWY0Njg0MjFlMjEwOQ==")) }
+//    var partnerId by remember { mutableStateOf(TextFieldValue(" ")) }
+//    var gameId by remember { mutableStateOf(TextFieldValue("7690ebae422f4d3f1ef15dace7733240f389e8d863d4328a7f262edff67c3296")) }
+//    var oplayId by remember { mutableStateOf(TextFieldValue("")) }
     var oneplayAuth by remember { mutableStateOf(true) }
     var isGameList by remember { mutableStateOf(false) }
-    var ownAuth by remember { mutableStateOf(false) }
-    var gamingSdk by remember { mutableStateOf(true) }
+    var ownAuth by remember { mutableStateOf(true) }
+    var gamingSdk by remember { mutableStateOf(false) }
     var vdiSdk by remember { mutableStateOf(false) }
     val resultMessage = remember { mutableStateOf("") }
     val isSuccess = remember { mutableStateOf(false) }
 
     // Store selection
     val storeOptions = listOf("Epic", "Steam")
-    var selectedStore by remember { mutableStateOf(storeOptions[0]) }
+    var selectedStore by remember { mutableStateOf(storeOptions[1]) }
     var expanded by remember { mutableStateOf(false) }
 
     Box(
