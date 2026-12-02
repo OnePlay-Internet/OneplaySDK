@@ -24,7 +24,7 @@ class GameList : AppCompatActivity(), OneplayGameSessionListener {
     private var session: GameLaunchSession? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        OneplayGameFactory.INSTANCE.initialize(applicationContext)
+        OneplayGameFactory.initialize(applicationContext)
         enableEdgeToEdge()
         setContent {
             MaterialTheme {
@@ -33,14 +33,12 @@ class GameList : AppCompatActivity(), OneplayGameSessionListener {
                     color = Color.White
                 ) {
                     OneplayGameList { gameId, listener ->
-                        // Simulate a game start
                         val userId = intent.getStringExtra("userId") ?: "default"
                         val token = intent.getStringExtra("token") ?: "default"
                         val partnerId = intent.getStringExtra("partner") ?: "default"
                         val oplayId = intent.getStringExtra("oplayId") ?: "default"
 
                         Toast.makeText(this, "Starting $gameId", Toast.LENGTH_SHORT).show()
-                        // Simulate success callback
                         start_game_api(gameId, userId, token, partnerId, oplayId)
                         listener(true, "$gameId launched successfully")
                     }
@@ -57,26 +55,31 @@ class GameList : AppCompatActivity(), OneplayGameSessionListener {
         partner: String,
         oplayId: String,
     ) {
+        val isTv = DeviceMockManager.isTvMode(this)
+        val payloadDevice = DeviceMockManager.getEffectivePayloadDevice(this)
+        val resolution = DeviceMockManager.getEffectiveResolution(this)
+
         val jsonObj = JSONObject().apply {
-            put("resolution", "1280x720")
+            put("resolution", resolution)
             put("is_vsync_enabled", true)
-            put("fps", "60")
+            put("fps", 60)
             put("bitrate", 10000)
             put("show_stats", false)
             put("fullscreen", true)
-            put("onscreen_controls", true)
+            put("onscreen_controls", !isTv)
             put("audio_type", "stereo")
             put("stream_codec", "forceh265")
             put("video_decoder_selection", "auto")
+            put("device", payloadDevice)
             put("store",
                 if (gameId == "accessonespacecloudworkstationplatformbyoneplayforusersofoneplay") "oneplay" else "steam"
             )
         }
 
-        val sdkContext = OneplayGameFactory.INSTANCE.sdkContext
+        val sdkContext = OneplayGameFactory.getSdkContext()
 
         if (sdkContext != null) {
-            session = OneplayGameFactory.INSTANCE.createOnePlaySession(applicationContext, this)
+            session = OneplayGameFactory.createOnePlaySession(applicationContext, this)
 
             val inputData = InputData(
                 partner,
@@ -86,20 +89,20 @@ class GameList : AppCompatActivity(), OneplayGameSessionListener {
                 applicationContext.packageName
             ).apply {
                 if (userId.isNotEmpty()) {
-                    // Oneplay Authentication
                     onePlayUserId = userId
                     onePlayAuthToken = sessionToken
                 } else {
-                    // Own Authentication
                     partnerUserAuthToken = sessionToken
-                    //oPlayId = oplayId
                 }
                 forceStart = true
-
+                isKbmModeEnabled = true
+                shooterControlsEnabled = true
+               /* enableSystemKeyboard = false
+                enableOnscreenKeyboard = true*/
             }
 
             session?.setInputData(inputData)
-            Toast.makeText(applicationContext, "Game session started successfully.", Toast.LENGTH_LONG).show()
+            Toast.makeText(applicationContext, "Game session started ($payloadDevice).", Toast.LENGTH_LONG).show()
         } else {
             Toast.makeText(applicationContext, "DK context is null.", Toast.LENGTH_LONG).show()
         }
@@ -115,25 +118,31 @@ class GameList : AppCompatActivity(), OneplayGameSessionListener {
 
     override fun sendEvent(onePlayResponseData: OnePlayResponseData) {
         when {
-            onePlayResponseData.code == 404 -> handleError(onePlayResponseData.message) //Connection error
+            onePlayResponseData.code in 400..599 -> handleError(onePlayResponseData.message)
             onePlayResponseData.code == 1000 && onePlayResponseData.isProgressed == true ->
                 handleProgress(onePlayResponseData.percentage)
             onePlayResponseData.code == 1001 -> handleGameConnected()
             onePlayResponseData.code == 1002 -> handleGameDisconnected()
             onePlayResponseData.code == 1003 -> handleGameTerminated()
-            onePlayResponseData.code == 801 -> handleQueue(onePlayResponseData.percentage, onePlayResponseData.message) // percentage value is the queue count
+            onePlayResponseData.code == 801 -> handleQueue(onePlayResponseData.percentage, onePlayResponseData.message)
+            else -> {
+                if (onePlayResponseData.code != 1000 && onePlayResponseData.code != 1001) {
+                    handleError(onePlayResponseData.message ?: "Connection error")
+                }
+            }
         }
     }
 
     private fun handleGameTerminated() {
         runOnUiThread {
             Toast.makeText(this, "Game Terminated", Toast.LENGTH_SHORT).show()
+            session?.terminateOnePlaySession()
         }
     }
 
     private fun handleProgress(percentage: Int) {
         runOnUiThread {
-            Toast.makeText(this, "Loading.. $percentage", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Loading.. $percentage%", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -145,7 +154,8 @@ class GameList : AppCompatActivity(), OneplayGameSessionListener {
 
     private fun handleGameDisconnected() {
         runOnUiThread {
-            Toast.makeText(this, "Game Disconnected", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Game Disconnected due to low network.", Toast.LENGTH_LONG).show()
+            session?.terminateOnePlaySession()
         }
     }
 
@@ -155,9 +165,10 @@ class GameList : AppCompatActivity(), OneplayGameSessionListener {
         }
     }
 
-    private fun handleError(error: String) {
+    private fun handleError(error: String?) {
         runOnUiThread {
-            Toast.makeText(this, "Game Error: $error", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Game Error: ${error ?: "Network timeout"}", Toast.LENGTH_LONG).show()
+            session?.terminateOnePlaySession()
         }
     }
 }

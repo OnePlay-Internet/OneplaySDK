@@ -17,7 +17,7 @@ import org.json.JSONObject
 //AAR file Demo created by Jaaveeth
 //This application is created for demo
 
-class MainActivity :  AppCompatActivity(), OneplayGameSessionListener {
+class MainActivity :  OneplayGameSessionListener, AppCompatActivity() {
 
     val authToken = "e7fb1f1e-8929-11ed-90bc-02205a62d5b0" // Replace with your actual authorization token
     var serverdataLong : String = ""
@@ -30,7 +30,7 @@ class MainActivity :  AppCompatActivity(), OneplayGameSessionListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        OneplayGameFactory.INSTANCE.initialize(applicationContext)
+        OneplayGameFactory.initialize(applicationContext)
 
         myButton = findViewById(R.id.button_start)
         onePlayUserId = findViewById(R.id.userId)
@@ -88,8 +88,8 @@ class MainActivity :  AppCompatActivity(), OneplayGameSessionListener {
         jsonObj.put("video_decoder_selection", "auto")
         jsonObj.put("store", "steam")
 
-        if (OneplayGameFactory.INSTANCE.sdkContext != null) {
-        val session = OneplayGameFactory.INSTANCE.createOnePlaySession(applicationContext, this)
+        if (OneplayGameFactory.getSdkContext() != null) {
+        val session = OneplayGameFactory.createOnePlaySession(applicationContext, this)
         val inputData = InputData(
             partner,
             gameId,
@@ -104,6 +104,10 @@ class MainActivity :  AppCompatActivity(), OneplayGameSessionListener {
         // Partner registered with OnePlay
         inputData.onePlayAuthToken = sessionToken
         inputData.onePlayUserId = userId
+           /* inputData.isSettingIconStaticVisible = true
+            inputData.isGestureBasedOverlayEnabled = false
+            inputData.enableSystemKeyboard = false
+            inputData.enableOnscreenKeyboard = true*/
 
         session.setInputData(inputData)
         myButton.text = "Login Done"

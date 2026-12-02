@@ -1,21 +1,50 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Don't obfuscate code
+-dontobfuscate
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Our code
+-keep class in.oneplay.binding.input.evdev.* {*;}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Moonlight common
+-keep class in.oneplay.nvstream.jni.* {*;}
+-keep class * { @androidx.annotation.FontRes *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+
+# Okio
+-keep class sun.misc.Unsafe {*;}
+-dontwarn java.nio.file.*
+-dontwarn org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement
+-dontwarn okio.**
+
+# BouncyCastle
+-keep class org.bouncycastle.** {*;}
+-dontwarn javax.naming.**
+
+# jMDNS
+-dontwarn javax.jmdns.impl.DNSCache
+-dontwarn org.slf4j.**
+
+-keepattributes SourceFile,LineNumberTable        # Keep file names and line numbers.
+-keep public class * extends java.lang.Exception  # Optional: Keep custom exceptions.
+
+-keepclassmembers class * extends in.oneplay.ui.keyboard.layouts.KeyboardLayout {
+    public protected <init>(...);
+}
+
+-keep class in.oneplay.sdk.** { *; }
+-dontwarn java.lang.invoke.StringConcatFactory
+
+# Gson
+-keep class in.oneplay.sdk.SessionRequest
+-keep class in.oneplay.sdk.ResponseActiveSession
+-keep class in.oneplay.sdk.Data
+-keep class in.oneplay.sdk.Queue
+
+#-keep class com.newrelic.** { *; }#
+#-keep class io.invertase.** { *; }
+#-keep class com.newrelic.agent.android.api.v2.** { *; }
+
+-dontwarn org.bouncycastle.jsse.**
+-dontwarn org.conscrypt.**
+-dontwarn org.openjsse.**
+-dontwarn okhttp3.internal.platform.**
+

@@ -191,6 +191,14 @@ class GameActivity : AppCompatActivity(), OneplayGameSessionListener {
         }
     }
 
+
+    private fun handleSessionTimerAlert(timeRemainingMs: Long?, message: String) {
+        val seconds = (timeRemainingMs ?: 0L) / 1000
+        runOnUiThread {
+            Toast.makeText(this, "Session ending in ${seconds}s: $message", Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun handleError(code: Int, error: String) {
         runOnUiThread {
             Toast.makeText(this, "Game Error [$code]: $error", Toast.LENGTH_SHORT).show()
@@ -264,6 +272,8 @@ private fun setupGameLaunch() {
     gameSession.setInputData(inputData)
 }
 ```
+
+Here is the termination method:
 
 ### Toolbar Overlay Modes
 
@@ -382,6 +392,11 @@ $$\text{Adjusted Bitrate} = \text{Base Bitrate} \times \left(\frac{\text{FPS}}{6
 ---
 
 ### Usage Guidelines
+- Choose the **resolution** of your video.
+- Select the **FPS** based on device capabilities or streaming requirements.
+- Use the **adjusted bitrate** from the table above.
+- Higher FPS or higher resolution increases required bitrate.
+- For streaming over limited networks, consider reducing either resolution or FPS to lower bitrate.
 - Choose the **resolution** of your video.  
 - Select the **FPS** based on device capabilities or streaming requirements.  
 - Use the **adjusted bitrate** from the table above.  
@@ -420,6 +435,7 @@ Output: adjusted_bitrate (number, kbps)
 ```
 
 ### Additional Notes
+can be further adjusted based on network conditions, latency, and hardware capabilities.
 - These values are recommended for **idle or typical video playback**.  
 - Bitrate can be further adjusted based on network conditions, latency, and hardware capabilities.  
 - Advanced users may tweak additional parameters such as **VSYNC, frame pacing, codec, and NVIDIA encoding presets** for optimal performance.
@@ -602,3 +618,22 @@ Add to your `AndroidManifest.xml`:
     ...
 </application>
 ```
+
+---
+
+## 11. Custom Loader
+
+To display your own custom loading animation instead of the default SDK loader, place your custom `.gif` file in your host app at the **exact same path and filename** used by the SDK:
+
+- **Primary Resource Path:** `app/src/main/res/raw/loader_v_gif.gif`
+
+### Instructions
+1. Prepare your custom loader animation as a `.gif` file.
+2. Rename the file to **`loader_v_gif.gif`** (exact name match is required).
+3. Place it inside your app module at:
+   ```text
+   app/src/main/res/raw/loader_v_gif.gif
+   ```
+   *(Create the `raw` directory under `app/src/main/res/` if it does not already exist.)*
+4. Rebuild the project. Android's resource merger automatically overrides the SDK's bundled `loader_v_gif.gif` with your app's version—no additional code changes are required.
+

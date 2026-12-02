@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun OneplayGameList(
-    onStartGameClick: (
+    onStartListGameClick: (
         gameId: String,
         listener: (Boolean, String) -> Unit
     ) -> Unit
@@ -43,7 +43,7 @@ fun OneplayGameList(
             modifier = Modifier
                 .weight(1f)
                 .clickable {
-                    onStartGameClick("5ec7e78dac434510b2a459bbdac603c60f256a86e30c4680847c9345c658f34e") { success, message ->
+                    onStartListGameClick("1f940464ed30dd36e0030005a15481a5dffcdbf0ae9f39497560ac55b5931b99") { success, message ->
                         Log.d("GameStart", "Success: $success, Message: $message")
                     }
                 }
@@ -55,13 +55,13 @@ fun OneplayGameList(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.logo),
-                    contentDescription = "Game 1 Logo",
+                    painter = painterResource(id = R.drawable.logo_jio),
+                    contentDescription = "Fortnite",
                     modifier = Modifier
                         .size(100.dp)
                         .padding(bottom = 8.dp)
                 )
-                Text(text = "Game 1", style = MaterialTheme.typography.bodyLarge)
+                Text(text = "Fortnite", style = MaterialTheme.typography.bodyLarge)
             }
         }
 
@@ -70,7 +70,7 @@ fun OneplayGameList(
             modifier = Modifier
                 .weight(1f)
                 .clickable {
-                    onStartGameClick("93ea74ddbfddba46234bc8b5fc0ab22765f0d3009f9a13f64e788278a8a5bde7") { success, message ->
+                    onStartListGameClick("9e2964b5aa6387d868c5c8b69b20162e371762bb9a3a4ffa8f469b4363f0c8f7") { success, message ->
                         Log.d("GameStart", "Success: $success, Message: $message")
                     }
                 }
@@ -82,13 +82,13 @@ fun OneplayGameList(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.logo),
-                    contentDescription = "Game 2 Logo",
+                    painter = painterResource(id = R.drawable.logo_jio),
+                    contentDescription = "Rocket league",
                     modifier = Modifier
                         .size(100.dp)
                         .padding(bottom = 8.dp)
                 )
-                Text(text = "Game 2", style = MaterialTheme.typography.bodyLarge)
+                Text(text = "Rocket league", style = MaterialTheme.typography.bodyLarge)
             }
         }
     }
@@ -98,5 +98,5 @@ fun OneplayGameList(
 @Preview(showBackground = true)
 @Composable
 fun PreviewOneplayGameList() {
-    OneplayGameList(onStartGameClick = { _, _ -> })
+    OneplayGameList(onStartListGameClick = { _, _ -> })
 }
