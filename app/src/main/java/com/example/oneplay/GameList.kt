@@ -33,14 +33,12 @@ class GameList : AppCompatActivity(), OneplayGameSessionListener {
                     color = Color.White
                 ) {
                     OneplayGameList { gameId, listener ->
-                        // Simulate a game start
                         val userId = intent.getStringExtra("userId") ?: "default"
                         val token = intent.getStringExtra("token") ?: "default"
                         val partnerId = intent.getStringExtra("partner") ?: "default"
                         val oplayId = intent.getStringExtra("oplayId") ?: "default"
 
                         Toast.makeText(this, "Starting $gameId", Toast.LENGTH_SHORT).show()
-                        // Simulate success callback
                         start_game_api(gameId, userId, token, partnerId, oplayId)
                         listener(true, "$gameId launched successfully")
                     }
@@ -57,17 +55,22 @@ class GameList : AppCompatActivity(), OneplayGameSessionListener {
         partner: String,
         oplayId: String,
     ) {
+        val isTv = DeviceMockManager.isTvMode(this)
+        val payloadDevice = DeviceMockManager.getEffectivePayloadDevice(this)
+        val resolution = DeviceMockManager.getEffectiveResolution(this)
+
         val jsonObj = JSONObject().apply {
-            put("resolution", "1280x720")
+            put("resolution", resolution)
             put("is_vsync_enabled", true)
-            put("fps", "60")
+            put("fps", 60)
             put("bitrate", 10000)
             put("show_stats", false)
             put("fullscreen", true)
-            put("onscreen_controls", true)
+            put("onscreen_controls", !isTv)
             put("audio_type", "stereo")
             put("stream_codec", "forceh265")
             put("video_decoder_selection", "auto")
+            put("device", payloadDevice)
             put("store",
                 if (gameId == "accessonespacecloudworkstationplatformbyoneplayforusersofoneplay") "oneplay" else "steam"
             )
@@ -86,22 +89,20 @@ class GameList : AppCompatActivity(), OneplayGameSessionListener {
                 applicationContext.packageName
             ).apply {
                 if (userId.isNotEmpty()) {
-                    // Oneplay Authentication
                     onePlayUserId = userId
                     onePlayAuthToken = sessionToken
                 } else {
-                    // Own Authentication
                     partnerUserAuthToken = sessionToken
-                    //oPlayId = oplayId
                 }
                 forceStart = true
                 isKbmModeEnabled = true
                 shooterControlsEnabled = true
-
+               /* enableSystemKeyboard = false
+                enableOnscreenKeyboard = true*/
             }
 
             session?.setInputData(inputData)
-            Toast.makeText(applicationContext, "Game session started successfully.", Toast.LENGTH_LONG).show()
+            Toast.makeText(applicationContext, "Game session started ($payloadDevice).", Toast.LENGTH_LONG).show()
         } else {
             Toast.makeText(applicationContext, "DK context is null.", Toast.LENGTH_LONG).show()
         }

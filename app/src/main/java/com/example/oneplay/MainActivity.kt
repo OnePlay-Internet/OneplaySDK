@@ -104,10 +104,10 @@ class MainActivity :  OneplayGameSessionListener, AppCompatActivity() {
         // Partner registered with OnePlay
         inputData.onePlayAuthToken = sessionToken
         inputData.onePlayUserId = userId
-            inputData.isSettingIconStaticVisible = true
+           /* inputData.isSettingIconStaticVisible = true
             inputData.isGestureBasedOverlayEnabled = false
-            inputData.enableSystemKeyboard = true
-            inputData.enableOnscreenKeyboard = false
+            inputData.enableSystemKeyboard = false
+            inputData.enableOnscreenKeyboard = true*/
 
         session.setInputData(inputData)
         myButton.text = "Login Done"

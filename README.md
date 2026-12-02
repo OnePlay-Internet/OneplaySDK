@@ -557,3 +557,22 @@ Add to your `AndroidManifest.xml`:
     ...
 </application>
 ```
+
+
+---
+
+## 11. Custom Loader
+
+To display your own custom loading animation instead of the default SDK loader, place your custom `.gif` file in your host app at the **exact same path and filename** used by the SDK:
+
+- **Primary Resource Path:** `app/src/main/res/raw/loader_v_gif.gif`
+
+### Instructions
+1. Prepare your custom loader animation as a `.gif` file.
+2. Rename the file to **`loader_v_gif.gif`** (exact name match is required).
+3. Place it inside your app module at:
+   ```text
+   app/src/main/res/raw/loader_v_gif.gif
+   ```
+   *(Create the `raw` directory under `app/src/main/res/` if it does not already exist.)*
+4. Rebuild the project. Android's resource merger automatically overrides the SDK's bundled `loader_v_gif.gif` with your app's version—no additional code changes are required.

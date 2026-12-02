@@ -2,9 +2,9 @@ package com.example.oneplay
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.util.Log
-import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -24,19 +24,42 @@ class OneplayComposeActivity : AppCompatActivity(), OneplayGameSessionListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        DeviceMockManager.init(applicationContext)
         OneplayGameFactory.initialize(applicationContext)
         sdkContext = OneplayGameFactory.getSdkContext()
         if (sdkContext != null) {
             session = OneplayGameFactory.createOnePlaySession(applicationContext, this)
-
         }
+
+        // On TV or Leanback devices, lock to landscape automatically
+        if (DeviceMockManager.isTvMode(this)) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+
         enableEdgeToEdge()
         setContent {
             OneplayTheme {
                 OneplayScreen(
-                    onStartGameClick = { gameId, userId, token, partnerId, oplayId, selectedStore,onResult ->
-                        if(gameId.isNotEmpty()) {
-                            start_game_api(gameId, userId, token, partnerId, oplayId,selectedStore )
+                    onMockChanged = { mockType ->
+                        when (mockType) {
+                            MockDeviceType.TV, MockDeviceType.AUTOMOTIVE -> {
+                                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                            }
+                            MockDeviceType.MOBILE -> {
+                                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                            }
+                            MockDeviceType.AUTO -> {
+                                requestedOrientation = if (DeviceMockManager.isTvMode(this)) {
+                                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                                } else {
+                                    ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                                }
+                            }
+                        }
+                    },
+                    onStartGameClick = { gameId, userId, token, partnerId, oplayId, selectedStore, onResult ->
+                        if (gameId.isNotEmpty()) {
+                            start_game_api(gameId, userId, token, partnerId, oplayId, selectedStore)
                         } else {
                             start_game_api(
                                 "accessonespacecloudworkstationplatformbyoneplayforusersofoneplay",
@@ -54,8 +77,6 @@ class OneplayComposeActivity : AppCompatActivity(), OneplayGameSessionListener {
                 )
             }
         }
-
-        //start_game_api("3532","","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX3Nlc3Npb24iOiJzcDQ4NDVpaG45eTRydGF2Y2tpeXNma3V1ZHN0OGwwZSIsInNmIjoiMTgifQ.TKKiZLuBpEGZpnekOGAIRrvxa8JIcuEeaB4Egmn1O0Q","66aea1a3-7aa1-498f-9baf-debc87a1cd5c","7690ebae422f4d3f1ef15dace7733240f389e8d863d4328a7f262edff67c3296")
     }
 
     fun start_game_api(
@@ -66,18 +87,22 @@ class OneplayComposeActivity : AppCompatActivity(), OneplayGameSessionListener {
         oplayId: String,
         selectedStore: String
     ) {
+        val isTv = DeviceMockManager.isTvMode(this)
+        val payloadDevice = DeviceMockManager.getEffectivePayloadDevice(this)
+        val resolution = DeviceMockManager.getEffectiveResolution(this)
+
         val jsonObj = JSONObject().apply {
-            put("resolution", "1920x720")
+            put("resolution", resolution)
             put("is_vsync_enabled", true)
-            put("fps", "60")
+            put("fps", 60)
             put("bitrate", 10000)
             put("show_stats", true)
             put("fullscreen", true)
-            put("onscreen_controls", false)
+            put("onscreen_controls", !isTv)
             put("audio_type", "stereo")
             put("stream_codec", "neverh265")
             put("video_decoder_selection", "auto")
-            put("device", "android_mobile")
+            put("device", payloadDevice)
             put("store",
                 if (gameId == "accessonespacecloudworkstationplatformbyoneplayforusersofoneplay") "oneplay" else selectedStore.lowercase(
                     Locale.getDefault()
@@ -85,10 +110,7 @@ class OneplayComposeActivity : AppCompatActivity(), OneplayGameSessionListener {
             )
         }
 
-
         if (sdkContext != null) {
-            //session = OneplayGameFactory.createOnePlaySession(applicationContext, this)
-
             val inputData = InputData(
                 partner,
                 gameId,
@@ -97,25 +119,27 @@ class OneplayComposeActivity : AppCompatActivity(), OneplayGameSessionListener {
                 applicationContext.packageName
             ).apply {
                 if (userId.isNotEmpty()) {
-                    Log.d("check oneplay auth","")
-                    // Oneplay Authentication
+                    Log.d("check oneplay auth", "")
                     onePlayUserId = userId
                     onePlayAuthToken = sessionToken
                 } else {
-                    Log.d("check own auth","")
-                    // Own Authentication
+                    Log.d("check own auth", "")
                     partnerUserAuthToken = sessionToken
                     oPlayId = oplayId
                 }
-                //mouseSensitivity = "NONE"
                 forceStart = true
                 isKbmModeEnabled = true
                 shooterControlsEnabled = true
                 sessionTimerToast = true
+                isSideDrawArrowEnabled = true
                 enableSystemKeyboard = true
-                isSettingIconStaticVisible = true
+                themeColor = "#006400"
+                /*enableSystemKeyboard = true
+                isSettingIconStaticVisible = !isTv
                 isGestureBasedOverlayEnabled = false
-                enableOnscreenKeyboard = false
+                isSideDrawArrowEnabled = !isTv
+                enableOnscreenKeyboard = true
+                enableSystemKeyboard = false*/
             }
 
             if (gameId == "list") {
@@ -128,31 +152,43 @@ class OneplayComposeActivity : AppCompatActivity(), OneplayGameSessionListener {
             } else {
                 session?.setInputData(inputData)
             }
-            Toast.makeText(applicationContext, "Game session started successfully.", Toast.LENGTH_LONG).show()
+            Toast.makeText(applicationContext, "Game session started ($payloadDevice).", Toast.LENGTH_LONG).show()
         } else {
             Toast.makeText(applicationContext, "SDK context is null.", Toast.LENGTH_LONG).show()
         }
-
-
     }
 
     override fun sendEvent(onePlayResponseData: OnePlayResponseData) {
         Log.d("OnePlayEvent", "Code: ${onePlayResponseData.code}, Message: ${onePlayResponseData.message}")
         when {
             onePlayResponseData.code in 400..599 -> {
-                handleError(onePlayResponseData.message ?: "Connection / Network Error")
+                //handleError(onePlayResponseData.message ?: "Connection / Network Error")
             }
             onePlayResponseData.code == 1000 && onePlayResponseData.isProgressed == true ->
                 handleProgress(onePlayResponseData.percentage)
             onePlayResponseData.code == 1001 -> handleGameConnected()
             onePlayResponseData.code == 1002 -> handleGameDisconnected()
             onePlayResponseData.code == 1003 -> handleGameTerminated()
+            onePlayResponseData.code == 1005 -> handleTimeRemaining(onePlayResponseData.timeRemaining!!)
+            onePlayResponseData.code == 1007 -> handleTimeExhaust()
             onePlayResponseData.code == 801 -> handleQueue(onePlayResponseData.percentage, onePlayResponseData.message)
             else -> {
                 if (onePlayResponseData.code != 1000 && onePlayResponseData.code != 1001) {
-                    handleError(onePlayResponseData.message ?: "Network error occurred")
+                    //handleError(onePlayResponseData.message ?: "Network error occurred")
                 }
             }
+        }
+    }
+
+    private fun handleTimeRemaining(timeRemaining: Long) {
+        runOnUiThread {
+            Toast.makeText(this, "Game Time Remaining $timeRemaining", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun handleTimeExhaust() {
+        runOnUiThread {
+            Toast.makeText(this, "Game Time Exhausted", Toast.LENGTH_SHORT).show()
         }
     }
 
